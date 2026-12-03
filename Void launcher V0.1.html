@@ -1135,7 +1135,7 @@
     });
   });
 
-  // ---- Profile Popup & Smooth Animation ----
+  // ---- Profile Popup & Persistent Storage ----
   const overlay    = document.getElementById('overlay');
   const accountBtn = document.getElementById('accountBtn');
   const closeBtn   = document.getElementById('closeBtn');
@@ -1160,20 +1160,55 @@
     if (e.key === 'Escape' && overlay.classList.contains('open')) closeProfile();
   });
 
+  // Load Saved Profile Data on Startup
+  function loadProfile() {
+    const savedName = localStorage.getItem('voidPlayerName');
+    if (savedName) {
+      nameInput.value = savedName;
+      sideName.textContent = savedName;
+      heroName.textContent = savedName;
+    }
+
+    const savedSkin = localStorage.getItem('voidPlayerSkin');
+    if (savedSkin) {
+      document.body.dataset.skin = savedSkin;
+      document.querySelectorAll('.skin-picker button').forEach(b => {
+        b.classList.toggle('active', b.dataset.skin === savedSkin);
+      });
+    }
+
+    const savedPhoto = localStorage.getItem('voidPlayerPhoto');
+    if (savedPhoto) {
+      document.querySelectorAll('.custom-face').forEach(img => {
+        img.src = savedPhoto;
+      });
+      document.body.classList.add('has-custom');
+      document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
+      chooseBtn.textContent = 'Change Photo';
+      hint.textContent = 'Custom photo loaded';
+    }
+  }
+  loadProfile();
+
   nameInput.addEventListener('input', () => {
     const name = nameInput.value.trim() || 'Player';
     sideName.textContent = name;
     heroName.textContent = name;
+    localStorage.setItem('voidPlayerName', name);
   });
 
   document.querySelectorAll('.skin-picker button').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      document.body.dataset.skin = btn.dataset.skin;
+      const skin = btn.dataset.skin;
+      document.body.dataset.skin = skin;
       document.body.classList.remove('has-custom');
       chooseBtn.textContent = 'Choose Profile';
       hint.textContent = 'PNG, JPG or GIF — square looks best';
+      
+      localStorage.setItem('voidPlayerSkin', skin);
+      localStorage.removeItem('voidPlayerPhoto');
     });
   });
 
@@ -1188,20 +1223,26 @@
       return;
     }
 
-    const url = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
 
-    document.querySelectorAll('.custom-face').forEach(img => {
-      if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
-      img.src = url;
-      img.dataset.url = url;
-    });
+      document.querySelectorAll('.custom-face').forEach(img => {
+        img.src = dataUrl;
+      });
 
-    document.body.classList.add('has-custom');
-    document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
+      document.body.classList.add('has-custom');
+      document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
 
-    chooseBtn.textContent = 'Change Photo';
-    hint.textContent = file.name;
-    fileInput.value = '';
+      chooseBtn.textContent = 'Change Photo';
+      hint.textContent = file.name;
+      fileInput.value = '';
+
+      // Save to localStorage
+      localStorage.setItem('voidPlayerPhoto', dataUrl);
+      localStorage.removeItem('voidPlayerSkin');
+    };
+    reader.readAsDataURL(file);
   });
 </script>
 </body>
