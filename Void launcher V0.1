@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VOID Launcher</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #a855f7;
+    --accent-soft: #c084fc;
+    --accent-dark: #6d28d9;
+    --accent-glow: rgba(168, 85, 247, 0.35);
+    --line: rgba(168, 85, 247, 0.25);
+    --bg-style: radial-gradient(circle at 20% 0%, #1a0b2e 0%, #08060d 55%);
+    --panel: rgba(255, 255, 255, 0.04);
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --blur: 12px;
+    --anim-speed: 0.25s;
+    --font-scale: 14px;
+    --border-width: 1px;
+    --glow-intensity: 1;
+    --card-opacity: 1;
+    --sidebar-width: 220px;
+  }
+
+  body {
+    height: 100vh;
+    background: var(--bg-style);
+    color: #e9e4f5;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: var(--font-scale);
+    display: flex;
+    overflow: hidden;
+    transition: background 0.3s ease;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--sidebar-width);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-right: var(--border-width) solid var(--line);
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(var(--blur));
+    transition: backdrop-filter 0.3s ease, width 0.2s ease;
+  }
+
+  .logo {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: var(--accent-soft);
+    text-shadow: 0 0 calc(10px * var(--glow-intensity)) var(--accent), 0 0 calc(30px * var(--glow-intensity)) var(--accent-glow);
+    margin-bottom: 24px;
+    padding-left: 8px;
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+
+  .nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px;
+    border-radius: var(--radius-md);
+    color: #b8aecb;
+    text-decoration: none;
+    font-size: 14px;
+    transition: all var(--anim-speed) cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .nav a:hover { background: var(--panel); color: #fff; transform: translateX(2px); }
+  .nav a.active {
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    color: #fff;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  /* ---------- Account button ---------- */
+  .account {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .account:hover { border-color: var(--accent); box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow); transform: translateY(-1px); }
+  .account small { display: block; color: #8d84a3; font-size: 11px; }
+  .account .name { font-size: 13px; }
+
+  /* ---------- Avatars ---------- */
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex: none;
+    background: #000;
+    box-shadow: 0 0 calc(12px * var(--glow-intensity)) var(--accent-glow);
+  }
+  .avatar svg, .avatar img { width: 100%; height: 100%; display: block; }
+  .avatar svg { image-rendering: pixelated; }
+  .avatar img { object-fit: cover; }
+
+  .custom-face { display: none; }
+  .face-alex { display: none; }
+  body[data-skin="alex"] .face-steve { display: none; }
+  body[data-skin="alex"] .face-alex { display: block; }
+
+  body.has-custom .avatar .face { display: none; }
+  body.has-custom .avatar .custom-face { display: block; }
+
+  /* ---------- Main ---------- */
+  .main {
+    flex: 1;
+    padding: 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .view-section { display: none; flex-direction: column; gap: 24px; animation: fadeIn var(--anim-speed) ease forwards; }
+  .view-section.active-view { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero {
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    background: linear-gradient(120deg, var(--accent-glow), rgba(0, 0, 0, 0.5));
+    border: var(--border-width) solid var(--line);
+    box-shadow: 0 0 calc(40px * var(--glow-intensity)) rgba(0, 0, 0, 0.25);
+    transition: border-color 0.2s;
+  }
+  .hero h1 { font-size: 24px; margin-bottom: 6px; }
+  .hero p { color: #a99fbe; font-size: 14px; }
+
+  .controls { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+
+  .play {
+    padding: 12px 40px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .play:hover { transform: translateY(-2px); box-shadow: 0 0 calc(30px * var(--glow-intensity)) var(--accent-glow); filter: brightness(1.1); }
+  .play:active { transform: translateY(0); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel);
+    opacity: var(--card-opacity);
+    border: var(--border-width) solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card:hover { border-color: var(--accent); box-shadow: 0 0 calc(25px * var(--glow-intensity)) var(--accent-glow); transform: translateY(-2px); }
+  .card h3 { font-size: 14px; margin-bottom: 6px; color: var(--accent-soft); }
+  .card p { font-size: 12.5px; color: #9a91ae; line-height: 1.5; }
+
+  /* ---------- Download Items ---------- */
+  .download-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .download-item {
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s;
+  }
+  .download-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+  }
+  .download-info h3 { font-size: 15px; color: #fff; margin-bottom: 3px; }
+  .download-info p { font-size: 12px; color: #8d84a3; }
+
+  .action-btn {
+    text-decoration: none;
+    padding: 9px 18px;
+    border-radius: var(--radius-md);
+    border: var(--border-width) solid var(--accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 calc(12px * var(--glow-intensity)) var(--accent-glow);
+    transition: all 0.2s;
+  }
+  .action-btn:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+  }
+
+  /* ---------- Custom Dropdown Styles ---------- */
+  .custom-select {
+    position: relative;
+    min-width: 180px;
+    user-select: none;
+    font-size: 14px;
+  }
+
+  .select-trigger {
+    background: rgba(0, 0, 0, 0.6);
+    color: #e9e4f5;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .select-trigger:hover { border-color: var(--accent); box-shadow: 0 0 calc(15px * var(--glow-intensity)) var(--accent-glow); }
+  
+  .select-trigger::after {
+    content: '';
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--accent-soft);
+    transition: transform 0.2s;
+  }
+  .custom-select.open .select-trigger::after { transform: rotate(180deg); }
+
+  .select-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0; right: 0;
+    background: rgba(12, 8, 20, 0.95);
+    border: var(--border-width) solid var(--accent);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 35px rgba(0,0,0,0.8), 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+    overflow: hidden;
+    display: none;
+    z-index: 100;
+    animation: dropdownPop 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .custom-select.open .select-options { display: block; }
+
+  @keyframes dropdownPop {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .select-option {
+    padding: 11px 16px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    color: #b8aecb;
+  }
+  .select-option:hover {
+    background: var(--accent-glow);
+    color: #fff;
+    padding-left: 20px;
+  }
+  .select-option.selected {
+    color: #fff;
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    font-weight: 600;
+    border-left: 3px solid var(--accent);
+  }
+
+  /* ---------- Settings Panel Styles ---------- */
+  .settings-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+  .settings-card {
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+  .settings-card h2 { font-size: 18px; color: var(--accent-soft); }
+  .setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 16px;
+  }
+  .setting-item:last-child { border-bottom: none; }
+  .setting-info label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .setting-info p { font-size: 12px; color: #8d84a3; }
+
+  .swatch-group { display: flex; gap: 10px; }
+  .swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .swatch:hover { transform: scale(1.15) rotate(5deg); }
+  .swatch.active {
+    border-color: #fff;
+    transform: scale(1.2);
+    box-shadow: 0 0 15px currentColor;
+  }
+
+  .reset-btn {
+    align-self: flex-start;
+    padding: 10px 18px;
+    border-radius: var(--radius-md);
+    border: var(--border-width) solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e9e4f5;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    box-shadow: 0 0 calc(15px * var(--glow-intensity)) var(--accent-glow);
+  }
+
+  /* ---------- Profile popup (Smooth Animated Overlay) ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 2, 10, 0);
+    backdrop-filter: blur(0px);
+    pointer-events: none;
+    transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 50;
+  }
+  .overlay.open {
+    pointer-events: auto;
+    background: rgba(5, 2, 10, 0.75);
+    backdrop-filter: blur(8px);
+  }
+
+  .profile-card {
+    position: relative;
+    width: 320px;
+    padding: 30px 24px 24px;
+    border-radius: var(--radius-lg);
+    text-align: center;
+    background: linear-gradient(160deg, rgba(25, 15, 38, 0.98), rgba(10, 6, 16, 0.98));
+    border: var(--border-width) solid var(--line);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 calc(40px * var(--glow-intensity)) var(--accent-glow);
+    transform: scale(0.85) translateY(20px);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .overlay.open .profile-card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  .profile-card .avatar-lg {
+    width: 96px; height: 96px;
+    border-radius: var(--radius-lg);
+    margin: 0 auto 18px;
+    box-shadow: 0 0 calc(24px * var(--glow-intensity)) var(--accent-glow);
+  }
+
+  .name-input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.18s;
+  }
+  .name-input:focus { border-color: var(--accent); box-shadow: 0 0 18px var(--accent-glow); }
+
+  .skin-picker { display: flex; gap: 10px; margin-top: 16px; }
+  .skin-picker button {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    color: #b8aecb;
+    background: rgba(255, 255, 255, 0.04);
+    border: var(--border-width) solid rgba(255, 255, 255, 0.08);
+    transition: all 0.18s;
+  }
+  .skin-picker button:hover { color: #fff; border-color: var(--accent); }
+  .skin-picker button.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    box-shadow: 0 0 15px var(--accent-glow);
+  }
+
+  .choose-profile {
+    width: 100%;
+    margin-top: 10px;
+    padding: 11px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border: var(--border-width) solid var(--accent);
+    transition: all 0.18s;
+  }
+  .choose-profile:hover { filter: brightness(1.1); box-shadow: 0 0 20px var(--accent-glow); }
+
+  .hint { margin-top: 8px; font-size: 11px; color: #8d84a3; }
+
+  .close {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: none;
+    border: none;
+    color: #8d84a3;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+  .close:hover { color: #fff; text-shadow: 0 0 10px #fff; }
+</style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="logo">VOID</div>
+    <nav class="nav">
+      <a data-target="home" class="active">Home</a>
+      <a data-target="downloads">Downloads</a>
+      <a data-target="resourcepacks">Resource Packs</a>
+      <a data-target="settings">Settings</a>
+    </nav>
+
+    <div class="account" id="accountBtn">
+      <div class="avatar">
+        <svg class="face face-steve" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#b98a6a"/>
+          <rect width="8" height="2" fill="#3b2a1e"/>
+          <rect x="0" y="2" width="1" height="1" fill="#3b2a1e"/>
+          <rect x="7" y="2" width="1" height="1" fill="#3b2a1e"/>
+          <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="2" y="4" width="1" height="1" fill="#3a3aa8"/>
+          <rect x="5" y="4" width="1" height="1" fill="#3a3aa8"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="3" y="6" width="2" height="1" fill="#7a4a32"/>
+        </svg>
+        <svg class="face face-alex" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#c99c6e"/>
+          <rect width="8" height="2" fill="#b5651d"/>
+          <rect x="0" y="2" width="2" height="1" fill="#b5651d"/>
+          <rect x="6" y="2" width="2" height="1" fill="#b5651d"/>
+          <rect x="0" y="2" width="1" height="4" fill="#b5651d"/>
+          <rect x="7" y="2" width="1" height="4" fill="#b5651d"/>
+          <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="2" y="4" width="1" height="1" fill="#3f7a3a"/>
+          <rect x="5" y="4" width="1" height="1" fill="#3f7a3a"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="3" y="6" width="2" height="1" fill="#8a5a44"/>
+        </svg>
+        <img class="custom-face" alt="">
+      </div>
+      <div>
+        <div class="name" id="sideName">Player</div>
+        <small>Premium</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- HOME VIEW -->
+    <section id="home" class="view-section active-view">
+      <div class="hero">
+        <h1>Welcome back, <span id="heroName">Player</span></h1>
+        <p>Select a version and jump straight into the void.</p>
+        <div class="controls">
+          <div class="custom-select" id="versionDropdown">
+            <div class="select-trigger">Select Game Version...</div>
+            <div class="select-options">
+              <!-- Ready for your version links later -->
+            </div>
+          </div>
+          <button class="play">PLAY</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Patch Notes</h3>
+          <p>Performance fixes, shaders, and balance changes applied.</p>
+        </div>
+        <div class="card">
+          <h3>Community</h3>
+          <p>Join the Discord server for seasonal events and keys.</p>
+        </div>
+        <div class="card">
+          <h3>Updates</h3>
+          <p>Launcher UI overhauled with advanced customization.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOADS VIEW -->
+    <section id="downloads" class="view-section">
+      <div class="hero">
+        <h1>Downloads Manager</h1>
+        <p>Manage installed game versions, assets, and offline installation packages.</p>
+      </div>
+      <div class="download-list"></div>
+    </section>
+
+    <!-- RESOURCE PACKS VIEW -->
+    <section id="resourcepacks" class="view-section">
+      <div class="hero">
+        <h1>Resource Packs Manager</h1>
+        <p>Browse, install, and organize texture packs and custom visual assets.</p>
+      </div>
+      <div class="download-list">
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Tryhard default overlay 1.12</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1XHzMhn8aIKxU-Gzxm2pFsNWBl-OTR-dX" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>tier 2 sword default</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1Lzo5_ZvuRx6jEJ4ZlA5Ws0391867_ea4" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Sox_Default</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1vNqhkZmm4twyN0fx0urX9HQ_JfQNhm2K" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Sox_Default_1.12.2</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1CcB91NEk8pnRSSePJiLwNvRQYZreu4p3" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Sogar PvP Aqua_1.12.2</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1CcB91NEk8pnRSSePJiLwNvRQYZreu4p3" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>small_shield_overlay</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=11KbP-uM5pB12Sbd8FuaGBgydjTKfuPkJ" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>simba default - 1.12</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1tx1uFzlwIx1F8jcw7k-5DH2oKvwC45bU" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>sideshielde</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1snmGJnzexbgRiqtttPBmgrjk6836Euud" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Side Shield Overlay 1.21</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1fWr-V6JrUjlOJDWR7v-NkvHFettxpzBY" download class="action-btn">Download</a>
+        </div>
+
+        <div class="download-item">
+          <div class="download-info">
+            <h3>Shield Overhaul</h3>
+            <p>Google Drive • Direct Download</p>
+          </div>
+          <a href="https://drive.google.com/uc?export=download&id=1g032Dz6Zq12GxH_90x7jZTYO4_pz33AS" download class="action-btn">Download</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="settings" class="view-section">
+      <div class="hero">
+        <h1>Appearance & Customization</h1>
+        <p>Fine-tune every visual detail, layout parameter, and theme effect of VOID Launcher.</p>
+      </div>
+
+      <div class="settings-container">
+        <!-- Setting 1 -->
+        <div class="settings-card">
+          <h2>Theme & Colors</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Accent Color</label>
+              <p>Changes glows, borders, and active highlights everywhere.</p>
+            </div>
+            <div class="swatch-group" id="accentSwatches">
+              <button class="swatch active" data-theme="purple" style="background: #a855f7; color: #a855f7;" title="Void Purple"></button>
+              <button class="swatch" data-theme="blue" style="background: #3b82f6; color: #3b82f6;" title="Cyber Blue"></button>
+              <button class="swatch" data-theme="cyan" style="background: #06b6d4; color: #06b6d4;" title="Neon Cyan"></button>
+              <button class="swatch" data-theme="emerald" style="background: #10b981; color: #10b981;" title="Emerald Green"></button>
+              <button class="swatch" data-theme="crimson" style="background: #ef4444; color: #ef4444;" title="Crimson Red"></button>
+              <button class="swatch" data-theme="amber" style="background: #f59e0b; color: #f59e0b;" title="Amber Gold"></button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Background Style</label>
+              <p>Switch the ambient lighting and mood of the launcher.</p>
+            </div>
+            <div class="custom-select" id="bgDropdown">
+              <div class="select-trigger">Void Glow (Default)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="void">Void Glow (Default)</div>
+                <div class="select-option" data-value="oled">Pure Pitch Black</div>
+                <div class="select-option" data-value="nebula">Deep Cosmic</div>
+                <div class="select-option" data-value="matrix">Matrix Grid</div>
+                <div class="select-option" data-value="slate">Dark Slate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 2 -->
+        <div class="settings-card">
+          <h2>Interface Layout & Shape</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Corner Roundness</label>
+              <p>Choose between smooth curved panels or sharp futuristic edges.</p>
+            </div>
+            <div class="custom-select" id="radiusDropdown">
+              <div class="select-trigger">Rounded (Default)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="rounded">Rounded (Default)</div>
+                <div class="select-option" data-value="sharp">Sharp / Boxy</div>
+                <div class="select-option" data-value="pill">Extra Soft</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Sidebar Glass Blur</label>
+              <p>Toggle frosted glass transparency intensity.</p>
+            </div>
+            <div class="custom-select" id="blurDropdown">
+              <div class="select-trigger">High Blur (12px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="12px">High Blur (12px)</div>
+                <div class="select-option" data-value="4px">Subtle Blur (4px)</div>
+                <div class="select-option" data-value="0px">Off (Solid)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Sidebar Width</label>
+              <p>Adjust the width of the navigation panel.</p>
+            </div>
+            <div class="custom-select" id="sidebarWidthDropdown">
+              <div class="select-trigger">Standard (220px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="220px">Standard (220px)</div>
+                <div class="select-option" data-value="180px">Compact (180px)</div>
+                <div class="select-option" data-value="260px">Wide (260px)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 3 -->
+        <div class="settings-card">
+          <h2>Visual Polish & Effects</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Glow Intensity</label>
+              <p>Control how vibrant neon lighting and aura glows appear.</p>
+            </div>
+            <div class="custom-select" id="glowDropdown">
+              <div class="select-trigger">Normal Glow</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1">Normal Glow</div>
+                <div class="select-option" data-value="1.8">Intense Neon</div>
+                <div class="select-option" data-value="0">Subtle / Off</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>UI Animation Speed</label>
+              <p>Speed up or slow down page switching and hover transitions.</p>
+            </div>
+            <div class="custom-select" id="animDropdown">
+              <div class="select-trigger">Smooth (0.25s)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="0.25s">Smooth (0.25s)</div>
+                <div class="select-option" data-value="0.1s">Instant (0.1s)</div>
+                <div class="select-option" data-value="0.5s">Cinematic (0.5s)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Card Transparency</label>
+              <p>Adjust dashboard card opacity for deeper background visibility.</p>
+            </div>
+            <div class="custom-select" id="cardOpacityDropdown">
+              <div class="select-trigger">Default (4%)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1">Default (4%)</div>
+                <div class="select-option" data-value="0.6">Transparent (60%)</div>
+                <div class="select-option" data-value="0.2">Ghost (20%)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 4 -->
+        <div class="settings-card">
+          <h2>Typography & Borders</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Font Scaling</label>
+              <p>Make launcher text larger or more compact.</p>
+            </div>
+            <div class="custom-select" id="fontDropdown">
+              <div class="select-trigger">Normal (14px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="14px">Normal (14px)</div>
+                <div class="select-option" data-value="12px">Compact (12px)</div>
+                <div class="select-option" data-value="16px">Large (16px)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Border Line Weight</label>
+              <p>Thickness of outlines around panels and cards.</p>
+            </div>
+            <div class="custom-select" id="borderDropdown">
+              <div class="select-trigger">Standard (1px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1px">Standard (1px)</div>
+                <div class="select-option" data-value="2px">Bold Outline (2px)</div>
+                <div class="select-option" data-value="0px">Borderless</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="reset-btn" id="resetThemeBtn">Reset All Settings to Default</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ---------- Profile popup ---------- -->
+  <div class="overlay" id="overlay">
+    <div class="profile-card">
+      <button class="close" id="closeBtn">&#10005;</button>
+
+      <div class="avatar avatar-lg">
+        <svg class="face face-steve" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#b98a6a"/>
+          <rect width="8" height="2" fill="#3b2a1e"/>
+          <rect x="0" y="2" width="1" height="1" fill="#3b2a1e"/>
+          <rect x="7" y="2" width="1" height="1" fill="#3b2a1e"/>
+          <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="2" y="4" width="1" height="1" fill="#3a3aa8"/>
+          <rect x="5" y="4" width="1" height="1" fill="#3a3aa8"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="3" y="6" width="2" height="1" fill="#7a4a32"/>
+        </svg>
+        <svg class="face face-alex" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#c99c6e"/>
+          <rect width="8" height="2" fill="#b5651d"/>
+          <rect x="0" y="2" width="2" height="1" fill="#b5651d"/>
+          <rect x="6" y="2" width="2" height="1" fill="#b5651d"/>
+          <rect x="0" y="2" width="1" height="4" fill="#b5651d"/>
+          <rect x="7" y="2" width="1" height="4" fill="#b5651d"/>
+          <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="2" y="4" width="1" height="1" fill="#3f7a3a"/>
+          <rect x="5" y="4" width="1" height="1" fill="#3f7a3a"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="3" y="6" width="2" height="1" fill="#8a5a44"/>
+        </svg>
+        <img class="custom-face" alt="">
+      </div>
+
+      <input class="name-input" id="nameInput" value="Player" maxlength="16" spellcheck="false">
+
+      <div class="skin-picker">
+        <button class="active" data-skin="steve">Steve</button>
+        <button data-skin="alex">Alex</button>
+      </div>
+
+      <button class="choose-profile" id="chooseBtn">Choose Profile</button>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <div class="hint" id="hint">PNG, JPG or GIF — square looks best</div>
+    </div>
+  </div>
+
+<script>
+  const root = document.documentElement;
+
+  // ---- Theme Palettes ----
+  const themes = {
+    purple: {
+      accent: '#a855f7', soft: '#c084fc', dark: '#6d28d9',
+      glow: 'rgba(168, 85, 247, 0.35)', line: 'rgba(168, 85, 247, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #1a0b2e 0%, #08060d 55%)'
+    },
+    blue: {
+      accent: '#3b82f6', soft: '#60a5fa', dark: '#1d4ed8',
+      glow: 'rgba(59, 130, 246, 0.35)', line: 'rgba(59, 130, 246, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #0b1d3a 0%, #060911 55%)'
+    },
+    cyan: {
+      accent: '#06b6d4', soft: '#22d3ee', dark: '#0e7490',
+      glow: 'rgba(6, 182, 212, 0.35)', line: 'rgba(6, 182, 212, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #04252b 0%, #04090a 55%)'
+    },
+    emerald: {
+      accent: '#10b981', soft: '#34d399', dark: '#047857',
+      glow: 'rgba(16, 185, 129, 0.35)', line: 'rgba(16, 185, 129, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #08291e 0%, #050a08 55%)'
+    },
+    crimson: {
+      accent: '#ef4444', soft: '#f87171', dark: '#b91c1c',
+      glow: 'rgba(239, 68, 68, 0.35)', line: 'rgba(239, 68, 68, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #2e0b0b 0%, #0d0606 55%)'
+    },
+    amber: {
+      accent: '#f59e0b', soft: '#fbbf24', dark: '#b45309',
+      glow: 'rgba(245, 158, 11, 0.35)', line: 'rgba(245, 158, 11, 0.25)',
+      voidBg: 'radial-gradient(circle at 20% 0%, #2b1c07 0%, #0c0905 55%)'
+    }
+  };
+
+  let currentAccent = 'purple';
+
+  function applyAccent(themeKey) {
+    currentAccent = themeKey;
+    const t = themes[themeKey];
+    root.style.setProperty('--accent', t.accent);
+    root.style.setProperty('--accent-soft', t.soft);
+    root.style.setProperty('--accent-dark', t.dark);
+    root.style.setProperty('--accent-glow', t.glow);
+    root.style.setProperty('--line', t.line);
+
+    document.querySelectorAll('.swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.theme === themeKey);
+    });
+
+    const bgVal = getCustomSelectValue('bgDropdown');
+    if (bgVal === 'void') {
+      root.style.setProperty('--bg-style', t.voidBg);
+    }
+    saveLook();
+  }
+
+  // ---- Custom Dropdown Logic ----
+  function initCustomSelect(containerId, callback) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const trigger = container.querySelector('.select-trigger');
+    const options = container.querySelectorAll('.select-option');
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.custom-select').forEach(el => {
+        if (el !== container) el.classList.remove('open');
+      });
+      container.classList.toggle('open');
+    });
+
+    options.forEach(opt => {
+      opt.addEventListener('click', () => {
+        options.forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        trigger.textContent = opt.textContent;
+        container.classList.remove('open');
+        if (callback) callback(opt.dataset.value);
+      });
+    });
+  }
+
+  function getCustomSelectValue(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return null;
+    const selected = container.querySelector('.select-option.selected');
+    return selected ? selected.dataset.value : null;
+  }
+
+  function setCustomSelectValue(containerId, value) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const options = container.querySelectorAll('.select-option');
+    options.forEach(opt => {
+      if (opt.dataset.value === value) {
+        options.forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        container.querySelector('.select-trigger').textContent = opt.textContent;
+      }
+    });
+  }
+
+  window.addEventListener('click', () => {
+    document.querySelectorAll('.custom-select').forEach(el => el.classList.remove('open'));
+  });
+
+  // ---- Initialize Dropdowns & Controls ----
+  initCustomSelect('versionDropdown', (val) => {});
+
+  initCustomSelect('bgDropdown', (val) => {
+    if (val === 'void') {
+      root.style.setProperty('--bg-style', themes[currentAccent].voidBg);
+    } else if (val === 'oled') {
+      root.style.setProperty('--bg-style', '#000000');
+    } else if (val === 'nebula') {
+      root.style.setProperty('--bg-style', 'linear-gradient(135deg, #0f0c29, #1b1738, #090814)');
+    } else if (val === 'matrix') {
+      root.style.setProperty('--bg-style', 'radial-gradient(circle, #06241a 0%, #020d09 70%)');
+    } else if (val === 'slate') {
+      root.style.setProperty('--bg-style', '#121318');
+    }
+    saveLook();
+  });
+
+  initCustomSelect('radiusDropdown', (val) => {
+    if (val === 'rounded') {
+      root.style.setProperty('--radius-lg', '18px');
+      root.style.setProperty('--radius-md', '12px');
+    } else if (val === 'sharp') {
+      root.style.setProperty('--radius-lg', '2px');
+      root.style.setProperty('--radius-md', '2px');
+    } else if (val === 'pill') {
+      root.style.setProperty('--radius-lg', '28px');
+      root.style.setProperty('--radius-md', '20px');
+    }
+    saveLook();
+  });
+
+  initCustomSelect('blurDropdown', (val) => {
+    root.style.setProperty('--blur', val);
+    saveLook();
+  });
+
+  initCustomSelect('sidebarWidthDropdown', (val) => {
+    root.style.setProperty('--sidebar-width', val);
+    saveLook();
+  });
+
+  initCustomSelect('glowDropdown', (val) => {
+    root.style.setProperty('--glow-intensity', val);
+    saveLook();
+  });
+
+  initCustomSelect('animDropdown', (val) => {
+    root.style.setProperty('--anim-speed', val);
+    saveLook();
+  });
+
+  initCustomSelect('cardOpacityDropdown', (val) => {
+    root.style.setProperty('--card-opacity', val);
+    saveLook();
+  });
+
+  initCustomSelect('fontDropdown', (val) => {
+    root.style.setProperty('--font-scale', val);
+    saveLook();
+  });
+
+  initCustomSelect('borderDropdown', (val) => {
+    root.style.setProperty('--border-width', val);
+    saveLook();
+  });
+
+  document.querySelectorAll('.swatch').forEach(btn => {
+    btn.addEventListener('click', () => applyAccent(btn.dataset.theme));
+  });
+
+  document.getElementById('resetThemeBtn').addEventListener('click', () => {
+    setCustomSelectValue('bgDropdown', 'void');
+    setCustomSelectValue('radiusDropdown', 'rounded');
+    setCustomSelectValue('blurDropdown', '12px');
+    setCustomSelectValue('sidebarWidthDropdown', '220px');
+    setCustomSelectValue('glowDropdown', '1');
+    setCustomSelectValue('animDropdown', '0.25s');
+    setCustomSelectValue('cardOpacityDropdown', '1');
+    setCustomSelectValue('fontDropdown', '14px');
+    setCustomSelectValue('borderDropdown', '1px');
+    applyAccent('purple');
+
+    root.style.setProperty('--bg-style', themes['purple'].voidBg);
+    root.style.setProperty('--radius-lg', '18px');
+    root.style.setProperty('--radius-md', '12px');
+    root.style.setProperty('--blur', '12px');
+    root.style.setProperty('--sidebar-width', '220px');
+    root.style.setProperty('--glow-intensity', '1');
+    root.style.setProperty('--anim-speed', '0.25s');
+    root.style.setProperty('--card-opacity', '1');
+    root.style.setProperty('--font-scale', '14px');
+    root.style.setProperty('--border-width', '1px');
+    localStorage.removeItem('voidLook');
+  });
+
+  // ---- Save & Load Look ----
+  function saveLook() {
+    localStorage.setItem('voidLook', JSON.stringify({
+      accent: currentAccent,
+      bg: getCustomSelectValue('bgDropdown'),
+      radius: getCustomSelectValue('radiusDropdown'),
+      blur: getCustomSelectValue('blurDropdown'),
+      sidebarWidth: getCustomSelectValue('sidebarWidthDropdown'),
+      glow: getCustomSelectValue('glowDropdown'),
+      anim: getCustomSelectValue('animDropdown'),
+      cardOpacity: getCustomSelectValue('cardOpacityDropdown'),
+      font: getCustomSelectValue('fontDropdown'),
+      border: getCustomSelectValue('borderDropdown')
+    }));
+  }
+
+  function loadLook() {
+    const saved = JSON.parse(localStorage.getItem('voidLook'));
+    if (!saved) return;
+    if (saved.bg) setCustomSelectValue('bgDropdown', saved.bg);
+    if (saved.radius) setCustomSelectValue('radiusDropdown', saved.radius);
+    if (saved.blur) setCustomSelectValue('blurDropdown', saved.blur);
+    if (saved.sidebarWidth) setCustomSelectValue('sidebarWidthDropdown', saved.sidebarWidth);
+    if (saved.glow) setCustomSelectValue('glowDropdown', saved.glow);
+    if (saved.anim) setCustomSelectValue('animDropdown', saved.anim);
+    if (saved.cardOpacity) setCustomSelectValue('cardOpacityDropdown', saved.cardOpacity);
+    if (saved.font) setCustomSelectValue('fontDropdown', saved.font);
+    if (saved.border) setCustomSelectValue('borderDropdown', saved.border);
+    if (saved.accent) applyAccent(saved.accent);
+
+    const bgVal = getCustomSelectValue('bgDropdown');
+    if (bgVal === 'oled') root.style.setProperty('--bg-style', '#000000');
+    else if (bgVal === 'nebula') root.style.setProperty('--bg-style', 'linear-gradient(135deg, #0f0c29, #1b1738, #090814)');
+    else if (bgVal === 'matrix') root.style.setProperty('--bg-style', 'radial-gradient(circle, #06241a 0%, #020d09 70%)');
+    else if (bgVal === 'slate') root.style.setProperty('--bg-style', '#121318');
+
+    const radVal = getCustomSelectValue('radiusDropdown');
+    if (radVal === 'sharp') { root.style.setProperty('--radius-lg', '2px'); root.style.setProperty('--radius-md', '2px'); }
+    else if (radVal === 'pill') { root.style.setProperty('--radius-lg', '28px'); root.style.setProperty('--radius-md', '20px'); }
+
+    if (saved.blur) root.style.setProperty('--blur', saved.blur);
+    if (saved.sidebarWidth) root.style.setProperty('--sidebar-width', saved.sidebarWidth);
+    if (saved.glow) root.style.setProperty('--glow-intensity', saved.glow);
+    if (saved.anim) root.style.setProperty('--anim-speed', saved.anim);
+    if (saved.cardOpacity) root.style.setProperty('--card-opacity', saved.cardOpacity);
+    if (saved.font) root.style.setProperty('--font-scale', saved.font);
+    if (saved.border) root.style.setProperty('--border-width', saved.border);
+  }
+  loadLook();
+
+  // ---- Navigation Switching ----
+  const navLinks = document.querySelectorAll('.nav a');
+  const viewSections = document.querySelectorAll('.view-section');
+
+  navLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      navLinks.forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+
+      const targetId = link.getAttribute('data-target');
+      viewSections.forEach(section => {
+        section.classList.toggle('active-view', section.id === targetId);
+      });
+    });
+  });
+
+  // ---- Profile Popup & Smooth Animation ----
+  const overlay    = document.getElementById('overlay');
+  const accountBtn = document.getElementById('accountBtn');
+  const closeBtn   = document.getElementById('closeBtn');
+  const nameInput  = document.getElementById('nameInput');
+  const sideName   = document.getElementById('sideName');
+  const heroName   = document.getElementById('heroName');
+  const chooseBtn  = document.getElementById('chooseBtn');
+  const fileInput  = document.getElementById('fileInput');
+  const hint       = document.getElementById('hint');
+
+  function openProfile() {
+    overlay.classList.add('open');
+  }
+  function closeProfile() {
+    overlay.classList.remove('open');
+  }
+
+  accountBtn.addEventListener('click', openProfile);
+  closeBtn.addEventListener('click', closeProfile);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeProfile(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeProfile();
+  });
+
+  nameInput.addEventListener('input', () => {
+    const name = nameInput.value.trim() || 'Player';
+    sideName.textContent = name;
+    heroName.textContent = name;
+  });
+
+  document.querySelectorAll('.skin-picker button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.body.dataset.skin = btn.dataset.skin;
+      document.body.classList.remove('has-custom');
+      chooseBtn.textContent = 'Choose Profile';
+      hint.textContent = 'PNG, JPG or GIF — square looks best';
+    });
+  });
+
+  chooseBtn.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      hint.textContent = 'That file is not an image.';
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+
+    document.querySelectorAll('.custom-face').forEach(img => {
+      if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+      img.src = url;
+      img.dataset.url = url;
+    });
+
+    document.body.classList.add('has-custom');
+    document.querySelectorAll('.skin-picker button').forEach(b => b.classList.remove('active'));
+
+    chooseBtn.textContent = 'Change Photo';
+    hint.textContent = file.name;
+    fileInput.value = '';
+  });
+</script>
+</body>
+</html>
