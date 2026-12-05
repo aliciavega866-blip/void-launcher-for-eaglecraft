@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VOID Launcher</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #a855f7;
+    --accent-soft: #c084fc;
+    --accent-dark: #6d28d9;
+    --accent-glow: rgba(168, 85, 247, 0.35);
+    --line: rgba(168, 85, 247, 0.25);
+    --bg-style: radial-gradient(circle at 20% 0%, #1a0b2e 0%, #08060d 55%);
+    --panel: rgba(255, 255, 255, 0.04);
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --blur: 12px;
+    --anim-speed: 0.25s;
+    --font-scale: 14px;
+    --border-width: 1px;
+    --glow-intensity: 1;
+    --card-opacity: 1;
+    --sidebar-width: 220px;
+  }
+
+  body {
+    height: 100vh;
+    background: var(--bg-style);
+    color: #e9e4f5;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: var(--font-scale);
+    display: flex;
+    overflow: hidden;
+    transition: background 0.3s ease;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--sidebar-width);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-right: var(--border-width) solid var(--line);
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(var(--blur));
+    transition: backdrop-filter 0.3s ease, width 0.2s ease;
+  }
+
+  .logo {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: var(--accent-soft);
+    text-shadow: 0 0 calc(10px * var(--glow-intensity)) var(--accent), 0 0 calc(30px * var(--glow-intensity)) var(--accent-glow);
+    margin-bottom: 24px;
+    padding-left: 8px;
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+
+  .nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px;
+    border-radius: var(--radius-md);
+    color: #b8aecb;
+    text-decoration: none;
+    font-size: 14px;
+    transition: all var(--anim-speed) cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .nav a:hover { background: var(--panel); color: #fff; transform: translateX(2px); }
+  .nav a.active {
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    color: #fff;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  /* ---------- System Status Widget (Bottom Left) ---------- */
+  .system-status {
+    margin-top: auto;
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.2s;
+  }
+  .system-status:hover { border-color: var(--accent); }
+
+  .status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #b8aecb;
+  }
+
+  .clock-display {
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+
+  .battery-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .battery-body {
+    width: 24px;
+    height: 12px;
+    border: 1px solid var(--accent-soft);
+    border-radius: 3px;
+    padding: 1px;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  .battery-body::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 3px;
+    width: 2px;
+    height: 4px;
+    background: var(--accent-soft);
+    border-radius: 0 1px 1px 0;
+  }
+  .battery-fill {
+    height: 100%;
+    width: 85%;
+    background: var(--accent);
+    border-radius: 1px;
+    box-shadow: 0 0 6px var(--accent-glow);
+  }
+  .battery-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .net-status {
+    font-size: 10px;
+    color: #10b981;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .net-dot {
+    width: 6px;
+    height: 6px;
+    background: #10b981;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #10b981;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+
+  /* ---------- Main ---------- */
+  .main {
+    flex: 1;
+    padding: 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .view-section { display: none; flex-direction: column; gap: 24px; animation: fadeIn var(--anim-speed) ease forwards; }
+  .view-section.active-view { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero {
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    background: linear-gradient(120deg, var(--accent-glow), rgba(0, 0, 0, 0.5));
+    border: var(--border-width) solid var(--line);
+    box-shadow: 0 0 calc(40px * var(--glow-intensity)) rgba(0, 0, 0, 0.25);
+    transition: border-color 0.2s;
+  }
+  .hero h1 { font-size: 24px; margin-bottom: 6px; }
+  .hero p { color: #a99fbe; font-size: 14px; }
+
+  .controls { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+
+  .play {
+    padding: 12px 40px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .play:hover { transform: translateY(-2px); box-shadow: 0 0 calc(30px * var(--glow-intensity)) var(--accent-glow); filter: brightness(1.1); }
+  .play:active { transform: translateY(0); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel);
+    opacity: var(--card-opacity);
+    border: var(--border-width) solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card:hover { border-color: var(--accent); box-shadow: 0 0 calc(25px * var(--glow-intensity)) var(--accent-glow); transform: translateY(-2px); }
+  .card h3 { font-size: 14px; margin-bottom: 6px; color: var(--accent-soft); }
+  .card p { font-size: 12.5px; color: #9a91ae; line-height: 1.5; }
+
+  /* ---------- List Items ---------- */
+  .list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .list-item {
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: all 0.2s;
+  }
+  .list-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+  }
+  .item-info h3 {
+    font-size: 15px;
+    color: #fff;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .item-info p { font-size: 12px; color: #8d84a3; word-break: break-all; }
+  .item-desc { font-size: 12.5px; color: #c4bad8; margin-bottom: 4px; }
+
+  .tag-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-glow);
+    color: var(--accent-soft);
+    border: 1px solid var(--line);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .button-group {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    text-decoration: none;
+    padding: 9px 16px;
+    border-radius: var(--radius-md);
+    border: var(--border-width) solid var(--accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 calc(12px * var(--glow-intensity)) var(--accent-glow);
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 96px;
+  }
+  .action-btn:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+    box-shadow: 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+  }
+
+  .action-btn.secondary {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--line);
+  }
+  .action-btn.secondary:hover {
+    background: var(--accent-glow);
+    border-color: var(--accent);
+  }
+
+  /* ---------- Custom Dropdown Styles ---------- */
+  .custom-select {
+    position: relative;
+    min-width: 180px;
+    user-select: none;
+    font-size: 14px;
+  }
+
+  .select-trigger {
+    background: rgba(0, 0, 0, 0.6);
+    color: #e9e4f5;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .select-trigger:hover { border-color: var(--accent); box-shadow: 0 0 calc(15px * var(--glow-intensity)) var(--accent-glow); }
+  
+  .select-trigger::after {
+    content: '';
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--accent-soft);
+    transition: transform 0.2s;
+  }
+  .custom-select.open .select-trigger::after { transform: rotate(180deg); }
+
+  .select-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0; right: 0;
+    background: rgba(12, 8, 20, 0.95);
+    border: var(--border-width) solid var(--accent);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 35px rgba(0,0,0,0.8), 0 0 calc(20px * var(--glow-intensity)) var(--accent-glow);
+    overflow: hidden;
+    display: none;
+    z-index: 100;
+    max-height: 250px;
+    overflow-y: auto;
+    animation: dropdownPop 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .custom-select.open .select-options { display: block; }
+
+  @keyframes dropdownPop {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .select-option {
+    padding: 11px 16px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    color: #b8aecb;
+  }
+  .select-option:hover {
+    background: var(--accent-glow);
+    color: #fff;
+    padding-left: 20px;
+  }
+  .select-option.selected {
+    color: #fff;
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    font-weight: 600;
+    border-left: 3px solid var(--accent);
+  }
+
+  /* ---------- Settings Panel Styles ---------- */
+  .settings-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+  .settings-card {
+    background: var(--panel);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+  .settings-card h2 { font-size: 18px; color: var(--accent-soft); }
+  .setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 16px;
+  }
+  .setting-item:last-child { border-bottom: none; }
+  .setting-info label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .setting-info p { font-size: 12px; color: #8d84a3; }
+
+  .swatch-group { display: flex; gap: 10px; }
+  .swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .swatch:hover { transform: scale(1.15) rotate(5deg); }
+  .swatch.active {
+    border-color: #fff;
+    transform: scale(1.2);
+    box-shadow: 0 0 15px currentColor;
+  }
+
+  .reset-btn {
+    align-self: flex-start;
+    padding: 10px 18px;
+    border-radius: var(--radius-md);
+    border: var(--border-width) solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e9e4f5;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    box-shadow: 0 0 calc(15px * var(--glow-intensity)) var(--accent-glow);
+  }
+</style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="logo">VOID</div>
+    <nav class="nav">
+      <a data-target="home" class="active">Home</a>
+      <a data-target="servers">Servers</a>
+      <a data-target="discord-servers">Discord Servers</a>
+      <a data-target="wispcraft">Wispcraft</a>
+      <a data-target="client-launchers">Client Launchers</a>
+      <a data-target="wasm-launchers">WASM Launchers</a>
+      <a data-target="downloads">Downloads</a>
+      <a data-target="settings">Settings</a>
+    </nav>
+
+    <!-- Bottom Left System Status Widget (Clock & Battery) -->
+    <div class="system-status">
+      <div class="status-row">
+        <span class="clock-display" id="clock">00:00:00</span>
+        <div class="battery-container">
+          <div class="battery-body">
+            <div class="battery-fill" id="batteryFill"></div>
+          </div>
+          <span class="battery-text" id="batteryText">--%</span>
+        </div>
+      </div>
+      <div class="status-row">
+        <div class="net-status">
+          <span class="net-dot"></span> Online • VoidNet
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- HOME VIEW -->
+    <section id="home" class="view-section active-view">
+      <div class="hero">
+        <h1>Welcome to VOID Launcher</h1>
+        <p>Select a server, client, or version and join the community.</p>
+        <div class="controls">
+          <div class="custom-select" id="versionDropdown">
+            <div class="select-trigger">Select Server...</div>
+            <div class="select-options">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+          <button class="play">JOIN / LAUNCH</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Patch Notes</h3>
+          <p>Added 50 Eaglercraft multiplayer servers with game mode tags and one-click IP copy.</p>
+        </div>
+        <div class="card">
+          <h3>Community</h3>
+          <p>Join the Discord server for seasonal events and keys.</p>
+        </div>
+        <div class="card">
+          <h3>Updates</h3>
+          <p>Launcher UI overhauled with advanced customization and toolbars.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVERS VIEW -->
+    <section id="servers" class="view-section">
+      <div class="hero">
+        <h1>Multiplayer Servers (50)</h1>
+        <p>Browse 50 Eaglercraft servers by category (SMP, Anarchy, Economy, PvP, Skyblock) and copy the WebSocket IP.</p>
+      </div>
+      <div class="list-container" id="serversList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- DISCORD SERVERS VIEW -->
+    <section id="discord-servers" class="view-section">
+      <div class="hero">
+        <h1>Discord Servers</h1>
+        <p>Community developer channels and invite links.</p>
+      </div>
+      <div class="list-container" id="discordList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- WISPCRAFT VIEW -->
+    <section id="wispcraft" class="view-section">
+      <div class="hero">
+        <h1>Wispcraft</h1>
+        <p>Specialized Wispcraft editions and injection tools.</p>
+      </div>
+      <div class="list-container" id="wispList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- CLIENT LAUNCHERS VIEW -->
+    <section id="client-launchers" class="view-section">
+      <div class="hero">
+        <h1>Client Launchers</h1>
+        <p>Custom PvP, utility, and performance client variants.</p>
+      </div>
+      <div class="list-container" id="clientList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- WASM LAUNCHERS VIEW -->
+    <section id="wasm-launchers" class="view-section">
+      <div class="hero">
+        <h1>WASM Launchers</h1>
+        <p>High-performance WebAssembly versions ranging from modern builds to classic iterations.</p>
+      </div>
+      <div class="list-container" id="wasmList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- DOWNLOADS VIEW -->
+    <section id="downloads" class="view-section">
+      <div class="hero">
+        <h1>Downloads Manager</h1>
+        <p>Direct download links for official offline client packages via Google Drive.</p>
+      </div>
+      <div class="list-container" id="downloadsList">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="settings" class="view-section">
+      <div class="hero">
+        <h1>Appearance & Customization</h1>
+        <p>Fine-tune every visual detail, layout parameter, and theme effect of VOID Launcher.</p>
+      </div>
+
+      <div class="settings-container">
+        <!-- Setting 1 -->
+        <div class="settings-card">
+          <h2>Theme & Colors</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Accent Color</label>
+              <p>Changes glows, borders, and active highlights everywhere.</p>
+            </div>
+            <div class="swatch-group" id="accentSwatches">
+              <button class="swatch active" data-theme="purple" style="background: #a855f7; color: #a855f7;" title="Void Purple"></button>
+              <button class="swatch" data-theme="blue" style="background: #3b82f6; color: #3b82f6;" title="Cyber Blue"></button>
+              <button class="swatch" data-theme="cyan" style="background: #06b6d4; color: #06b6d4;" title="Neon Cyan"></button>
+              <button class="swatch" data-theme="emerald" style="background: #10b981; color: #10b981;" title="Emerald Green"></button>
+              <button class="swatch" data-theme="crimson" style="background: #ef4444; color: #ef4444;" title="Crimson Red"></button>
+              <button class="swatch" data-theme="amber" style="background: #f59e0b; color: #f59e0b;" title="Amber Gold"></button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Background Style</label>
+              <p>Switch the ambient lighting and mood of the launcher.</p>
+            </div>
+            <div class="custom-select" id="bgDropdown">
+              <div class="select-trigger">Void Glow (Default)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="void">Void Glow (Default)</div>
+                <div class="select-option" data-value="oled">Pure Pitch Black</div>
+                <div class="select-option" data-value="nebula">Deep Cosmic</div>
+                <div class="select-option" data-value="matrix">Matrix Grid</div>
+                <div class="select-option" data-value="slate">Dark Slate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 2 -->
+        <div class="settings-card">
+          <h2>Interface Layout & Shape</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Corner Roundness</label>
+              <p>Choose between smooth curved panels or sharp futuristic edges.</p>
+            </div>
+            <div class="custom-select" id="radiusDropdown">
+              <div class="select-trigger">Rounded (Default)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="rounded">Rounded (Default)</div>
+                <div class="select-option" data-value="sharp">Sharp / Boxy</div>
+                <div class="select-option" data-value="pill">Extra Soft</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Sidebar Glass Blur</label>
+              <p>Toggle frosted glass transparency intensity.</p>
+            </div>
+            <div class="custom-select" id="blurDropdown">
+              <div class="select-trigger">High Blur (12px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="12px">High Blur (12px)</div>
+                <div class="select-option" data-value="4px">Subtle Blur (4px)</div>
+                <div class="select-option" data-value="0px">Off (Solid)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Sidebar Width</label>
+              <p>Adjust the width of the navigation panel.</p>
+            </div>
+            <div class="custom-select" id="sidebarWidthDropdown">
+              <div class="select-trigger">Standard (220px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="220px">Standard (220px)</div>
+                <div class="select-option" data-value="180px">Compact (180px)</div>
+                <div class="select-option" data-value="260px">Wide (260px)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 3 -->
+        <div class="settings-card">
+          <h2>Visual Polish & Effects</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Glow Intensity</label>
+              <p>Control how vibrant neon lighting and aura glows appear.</p>
+            </div>
+            <div class="custom-select" id="glowDropdown">
+              <div class="select-trigger">Normal Glow</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1">Normal Glow</div>
+                <div class="select-option" data-value="1.8">Intense Neon</div>
+                <div class="select-option" data-value="0">Subtle / Off</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>UI Animation Speed</label>
+              <p>Speed up or slow down page switching and hover transitions.</p>
+            </div>
+            <div class="custom-select" id="animDropdown">
+              <div class="select-trigger">Smooth (0.25s)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="0.25s">Smooth (0.25s)</div>
+                <div class="select-option" data-value="0.1s">Instant (0.1s)</div>
+                <div class="select-option" data-value="0.5s">Cinematic (0.5s)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Card Transparency</label>
+              <p>Adjust dashboard card opacity for deeper background visibility.</p>
+            </div>
+            <div class="custom-select" id="cardOpacityDropdown">
+              <div class="select-trigger">Default (4%)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1">Default (4%)</div>
+                <div class="select-option" data-value="0.6">Transparent (60%)</div>
+                <div class="select-option" data-value="0.2">Ghost (20%)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 4 -->
+        <div class="settings-card">
+          <h2>Typography & Borders</h2>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Font Scaling</label>
+              <p>Make launcher text larger or more compact.</p>
+            </div>
+            <div class="custom-select" id="fontDropdown">
+              <div class="select-trigger">Normal (14px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="14px">Normal (14px)</div>
+                <div class="select-option" data-value="12px">Compact (12px)</div>
+                <div class="select-option" data-value="16px">Large (16px)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <label>Border Line Weight</label>
+              <p>Thickness of outlines around panels and cards.</p>
+            </div>
+            <div class="custom-select" id="borderDropdown">
+              <div class="select-trigger">Standard (1px)</div>
+              <div class="select-options">
+                <div class="select-option selected" data-value="1px">Standard (1px)</div>
+                <div class="select-option" data-value="2px">Bold Outline (2px)</div>
+                <div class="select-option" data-value="0px">Borderless</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="reset-btn" id="resetThemeBtn">Reset All Settings to Default</button>
+      </div>
+    </section>
+  </main>
+
+<script>
+  const root = document.documentElement;
+  const GHC = "";    // Base URL for Client Launchers
+  const GHV = "";    // Base URL for Version Launchers
+  const GHCS = "";   // Base URL for Alternate Clients
+  const DL = "https://drive.google.com/uc?export=download&id=";
+
+  // ---- 50 Multiplayer Servers Data: [Name, Category, Description, IP] ----
+  const serversData = [
+    ['ArchMC', 'Network / PvP', 'Huge hub featuring Bedwars, Skywars, Duels, and Lifesteal.', 'wss://mc.arch.lol'],
+    ['Zentic Network', 'PvP / Practice', 'Competitive 1.8 PvP practice, UHC, and Skywars arenas.', 'wss://zentic.cc'],
+    ['Asspixel Network', 'Minigames', 'Classic Eaglercraft minigame network with Bedwars and Murder Mystery.', 'wss://mc.asspixel.net'],
+    ['Aeon Network', 'Anarchy / PvP', 'Pure chaos anarchy survival mixed with fast-paced kit PvP.', 'wss://aeon-network.net/1.8'],
+    ['2b2t Eagler', 'Anarchy', 'No rules, no resets, pure vanilla anarchy survival wasteland.', 'wss://2b2t.eagler.host'],
+    ['Hyperion SMP', 'SMP / Economy', 'Player-driven survival economy with land claims and auction houses.', 'wss://play.hyperionsmp.net'],
+    ['Vortex Lifesteal', 'Lifesteal SMP', 'Steal hearts on kill in a ruthless survival SMP environment.', 'wss://vortexlifesteal.eagler.gg'],
+    ['CraftClue', 'Skyblock / Economy', 'Custom island upgrades, minions, and player-run shops.', 'wss://play.craftclue.rocks'],
+    ['Clever Teaching', 'Survival / SMP', 'Chill semi-vanilla survival SMP with active community towns.', 'wss://clever-teaching.com'],
+    ['LegendSMP', 'SMP / Clans', 'Create clans, claim territory, and wage wars across the overworld.', 'wss://legendsmp.eagler.host'],
+    ['VoidRealms', 'Prison / Economy', 'Rank up from A to Z, prestige mines, and build wealth.', 'wss://play.voidrealms.gg'],
+    ['Obsidian Anarchy', 'Anarchy', 'Crystal PvP and unrestricted building on a massive world map.', 'wss://obsidian.anarchy.pw'],
+    ['Nebula Network', 'Bedwars / Skywars', 'Fast-queuing team Bedwars and solo Skywars maps.', 'wss://mc.nebulanetwork.org'],
+    ['Emerald Earth', 'Earth / Towny', '1:1000 scale Earth map with nations, diplomacy, and Towny economy.', 'wss://play.emeraldearth.net'],
+    ['Aether Skyblock', 'Skyblock', 'Custom bosses, dungeons, and island farming economy.', 'wss://sky.aethermc.org'],
+    ['Titan Factions', 'Factions / Raiding', 'Classic TNT cannon raiding, base building, and KOTH events.', 'wss://factions.titanmc.gg'],
+    ['VanillaPlus SMP', 'SMP', 'Pure survival experience with quality-of-life /home and /tpa commands.', 'wss://vanillaplus.eagler.net'],
+    ['Lunar Practice', 'PvP / Duels', 'NoDebuff, Boxing, Sumo, and Bridge duels with ranked ELO.', 'wss://practice.lunareagler.cc'],
+    ['Shadow Prison', 'OP Prison', 'Custom enchantments, token economy, and gang leaderboards.', 'wss://prison.shadowmc.lol'],
+    ['Echo Survival', 'Economy / SMP', 'Jobs, player warps, chest shops, and weekly build contests.', 'wss://play.echosurvival.org'],
+    ['Crimson Lifesteal', 'Lifesteal SMP', 'Hardcore survival where every fight risks your maximum hearts.', 'wss://crimson.lifesteal.cc'],
+    ['PixelLands', 'Creative / Plots', 'Large creative plots with WorldEdit access for builders.', 'wss://creative.pixellands.net'],
+    ['ChaosCraft', 'Anarchy', 'Anything goes—no bans, no rules, full vanilla exploits allowed.', 'wss://chaoscraft.anarchy.gg'],
+    ['Horizon SMP', 'SMP / RPG', 'Custom skills, McMMO leveling, and player-driven trading.', 'wss://play.horizonsmp.net'],
+    ['Frostbite KitPvP', 'KitPvP', 'Instant action arena with custom kits, killstreaks, and bounties.', 'wss://kitpvp.frostbite.gg'],
+    ['Solaris Economy', 'Economy / SMP', 'Balanced server shop, stock market plugin, and town plots.', 'wss://play.solarisecon.com'],
+    ['Mystic Factions', 'Factions', 'Custom enchants, envoy drops, and competitive faction payouts.', 'wss://mysticfactions.eagler.host'],
+    ['Infinity Parkour', 'Parkour / Minigames', 'Hundreds of community-made parkour courses and speedrun timers.', 'wss://parkour.infinitymc.net'],
+    ['Netherite SMP', 'SMP / PvP', 'Semi-anarchy SMP with team alliances and end-dimension events.', 'wss://netheritesmp.org'],
+    ['Oasis Skyblock', 'Skyblock / Economy', 'Co-op islands, crop farming leaderboards, and daily crates.', 'wss://play.oasissky.net'],
+    ['BloodMoon Anarchy', 'Anarchy', 'Survive harsh nights and hostile players without admin interference.', 'wss://bloodmoon.anarchy.cc'],
+    ['Apex Duels', 'PvP / Duels', '1v1 and 2v2 arena duels with custom knockback profiles.', 'wss://duels.apexmc.lol'],
+    ['TerraNova Towny', 'Towny / Economy', 'Found cities, set taxes, and trade resources across continents.', 'wss://play.terranovamc.org'],
+    ['Omega OP Prison', 'Prison', 'Explosive pickaxes, prestiges, and automated sell chests.', 'wss://play.omegaprison.net'],
+    ['Stratos SMP', 'SMP', 'Friendly community SMP focused on megabuilds and redstone.', 'wss://stratos.eagler.gg'],
+    ['Valkyrie PvP', 'CPvP / Anarchy', 'Crystal PvP practice and flat-world anchor/crystal dueling.', 'wss://cpvp.valkyrie.net'],
+    ['Harbor Economy', 'Economy / SMP', 'Fishing economy, player malls, and peaceful land claiming.', 'wss://harbor.eagler.host'],
+    ['Dusk Lifesteal', 'Lifesteal SMP', 'Seasonal Lifesteal resets with custom heart crafting recipes.', 'wss://dusk.lifesteal.gg'],
+    ['Zenith Minigames', 'Minigames', 'TNT Run, Spleef, Build Battle, and party arcade games.', 'wss://play.zenitharcade.com'],
+    ['Ironclad Factions', 'Factions / Raiding', 'Hardcore factions with limited allies and intense weekend raids.', 'wss://ironclad.factions.pw'],
+    ['Cinder SMP', 'SMP / Survival', 'Simple survival world with active staff and zero pay-to-win.', 'wss://cindersmp.net'],
+    ['Cobalt Skywars', 'Skywars / PvP', 'Insane and normal Skywars modes with custom loot chests.', 'wss://skywars.cobaltmc.cc'],
+    ['Rift Anarchy', 'Anarchy', 'Old-school anarchy server with a 3-year-old unreset map.', 'wss://rift.anarchy.org'],
+    ['Gilded Economy', 'Economy', 'Auctions, jobs, player banks, and real-estate trading.', 'wss://play.gildedecon.net'],
+    ['Phantom Bedwars', 'Bedwars', 'Solo, Doubles, and 4v4v4v4 Bedwars with rotating weekly items.', 'wss://bw.phantommc.gg'],
+    ['CoreSMP', 'SMP / Clans', 'Team-based survival SMP with supply drops and warzones.', 'wss://play.coresmp.lol'],
+    ['Nova Creative', 'Creative', 'Freebuild world and redstone testing plots for engineers.', 'wss://nova.creative.net'],
+    ['Blight Anarchy', 'Anarchy', 'Spawn escape challenge with thousands of active wither ruins.', 'wss://blight.anarchy.gg'],
+    ['Summit Survival', 'SMP / Economy', 'Relaxed survival with grief prevention and player markets.', 'wss://summit.eagler.net'],
+    ['VoidNet Official', 'SMP / Hub', 'Official VOID Launcher community hub, SMP, and duels.', 'wss://play.voidnet.gg']
+  ];
+
+  // ---- Discord Servers Array Data ----
+  const discordData = [
+    ['Eaglercraft 26.2 - o_xer', 'https://discord.gg/8HGGx6RMbw'],
+    ['Arlenh7 Discord', 'https://discord.gg/8HGGx6RMbw'],
+    ['Syantaxsavy\'s Discord', 'https://discord.gg/69YcGzdkfV'],
+    ['EymenWSMC Discord', 'https://discord.gg/SjHwdhfswQ'],
+    ['AcornDev\'s Discord', 'https://discord.gg/BQzRbWxQCw'],
+    ['Voltan Client\'s Discord', 'https://discord.gg/DwjxtYhp57'],
+    ['1.18.2 Discord', 'https://discord.gg/hDesEeD3A7']
+  ];
+
+  // ---- Wispcraft Array Data with Launch & Download Links ----
+  const wispcraftData = [
+    ['Wispcraft 1.12.2', GHV+'wispcraft-Eaglercraft-1.12.html', DL+'1J5mv0J-KoQXm3w93MD1nDzZx7oa9y6sQ'],
+    ['Wispcraft Injector', GHV+'injector.html', DL+'1oiPngjoXdqEWQtBuB_wivvEUQvjcrKke'],
+    ['Wispcraft 1.8.8', GHV+'Eaglercraft-1.8_wasm-wispcraft.html', DL+'13It4R6YQmiuJbXcrFrNOk-bkzEG5bq7m']
+  ];
+
+  // ---- Client Launchers Array Data with Launch & Download Links ----
+  const clientLaunchersData = [
+    ['ShadowNetClient', GHC+'Shadow_Client.html', DL+'1x0SC62IPFjUDD5erxQtf9qJ3pLY9sNPW'],
+    ['Tuff Client', GHC+'Tuff_Client_WASM.html', DL+'1zE9WhJs2yhcGTrTm1ym3vM6mUboMkG9t'],
+    ['Resent Client 5.1', GHC+'ResentClient_1.8_JS-5.1.html', DL+'1DTHUjP4nMKqZ9w-yAmMVLnAZfaAtNjwk'],
+    ['Resent Client V5', GHC+'ResentClient_5.0_WASM.html', DL+'1xtJvQyu2VyC4yhvv5b62bBortjSW7jks'],
+    ['EB Client', GHC+'EB.Client.Nextgen.CU5.html', DL+'1oE8e_n8Mfd-GiYN8c1gS5qVNDgTcJb6o'],
+    ['EaglyMC', GHC+'EaglyMC_1.20_WASM.html', DL+'1TGhSTWeukteIatThvdOHbCtK5dcaSQCY'],
+    ['Pixel Client', GHC+'PixelClient%20Multi%20Versions.html', DL+'1lIAj8cNnGmPzavVPzsiuMbFrtT6aLCXi'],
+    ['Resent Client V4', GHC+'Resent-V4.html', DL+'1KB9PxOPEYLEMQ2tCIniLzAn73s-Odrmf'],
+    ['Resent Client V3.8', GHC+'Resent_3.6_1_1.8_US.html', DL+'1pZHc_h6uVt7-2L3DOsbIZmeFKsMH3rNz'],
+    ['Starlike Client', GHCS+'Starlike_Client_0.3.0.html', DL+'1xU4o6InRNUGByN82avBH10v7uBbHsnbO'],
+    ['Aero Client', GHV+'Aero%20Client%20JS.html', DL+'1EG6k_7mDjloHe3aGr0hfNge3h_o7-k73'],
+    ['Kone Client', GHC+'Koneclient-1.8.8.html', DL+'1AJaIIErLhFmW5xVCr4TsAweWLEMttAKh'],
+    ['Precision Client 1.0.0', GHC+'Precision_Client_1.0.0.html', ''],
+    ['Tuff Client UT15 JS', GHC+'Tuff_Client_JS.html', ''],
+    ['Resent 5.1 Patch 1 WASM', GHC+'ResentClient_1.8_WASM-GC-5.1.html', ''],
+    ['Resent 4.0 Patch 3 JS', GHC+'Resent-4.0-Patch-3.html', ''],
+    ['Water Client JS', GHV+'Water%20Client.html', ''],
+    ['EB Client Nextgen CU4', GHV+'EB%20Client%20Nextgen%20CU4.html', ''],
+    ['EB Client Nextgen CU3', GHCS+'EB%20Client%20Nextgen%20CU3.html', ''],
+    ['Mega Client', GHC+'Mega%20Client.html', ''],
+    ['Myven Client', GHC+'MyvenClient_WASMGC.html', ''],
+    ['Precision Client', GHV+'Precision.html', ''],
+    ['Moonlight Client', GHV+'Moonlight%20Client.html', ''],
+    ['Solar Client 1.8.8', GHC+'solarclient.html', ''],
+    ['Voltan Launcher', GHC+'voltan-launcher.html', ''],
+    ['Larpc 1.14', GHC+'larpc-1.14.html', ''],
+    ['Kozmo Client 1.12.2', GHC+'Kozmo%20Client%20u0%201.12.2.html', ''],
+    ['Larpc 1.12', GHC+'larpc-1.12.html', ''],
+    ['Zeta Client', GHC+'ZetaClient.html', ''],
+    ['EaglerForge 1.8.8', GHC+'EaglerForge.html', ''],
+    ['Lambda Client', GHC+'LambdaClient.html', ''],
+    ['Stratus Client WASM', GHC+'Stratus_Client_WASM.html', ''],
+    ['EaglercraftZ 0.3.0 JS', GHC+'EaglercraftZ_1.20_JS.html', ''],
+    ['EaglercraftZ 0.3.0 WASM', GHC+'EaglercraftZ_1.20_WASM-GC.html', ''],
+    ['Eclipse Client JS', GHC+'EclipseClient_JS.html', ''],
+    ['Huzzium Client 1.8.8', GHV+'Huzzium-Client.html', ''],
+    ['Eclipse Client WASM', GHC+'Eclipse%20Wasm.html', ''],
+    ['Ghost Client 1.12.2', GHV+'Ghost%20Client%20(1.12.2%20en_US).html', ''],
+    ['ViaClient', GHC+'viaclient-0.html', '']
+  ];
+
+  // ---- WASM Launchers Array Data ----
+  const wasmLaunchersData = [
+    ['26.2 WASM', GHV+'eaglercraft-26.2.html'],
+    ['26.1.2 WASM', GHV+'Novix_26.1.2.html'],
+    ['1.21.11 WASM', GHV+'Eaglercraft-1-21-11_wasm.html'],
+    ['1.20.6 WASM', GHV+'Eaglercraft_1.20.6_WASM-GC.html'],
+    ['1.17 WASM', GHV+'eaglercraft-1.17-wasm_gc.html'],
+    ['1.16.5 WASM', GHV+'eaglercraft-1.16.5-wasm-gc.html'],
+    ['1.14.4 WASM', GHV+'Eaglercraft_1.14.4_WASM-GC_U1.html'],
+    ['1.13.2 WASM', GHV+'Eaglercraft%201.13.2-WASM.html'],
+    ['1.12.2 WASM', GHV+'Eaglercraft_1.12.2-WASM-GC.html'],
+    ['1.8.8 WASM', GHV+'Eaglercraft-1.8.8.html'],
+    ['1.7.10 WASM', GHV+'Eaglercraft-1.7-wasm.html']
+  ];
+
+  // ---- Downloads Array Data ----
+  const downloadsData = [
+    ['26.2', DL+'161p8MZRe3Bts6mprXw75_i4dgFbQRiO7'],
+    ['26.1.2', DL+'1kgq1FphO_fZyKC-fI3FqMP08YdpPJHTZ'],
+    ['1.21.11', DL+'1Ho5ueiOVTZU38m_tFj_8AkrRA5GCl2YF'],
+    ['1.20.6', DL+'14VlhgGjDCGQmkuqRb7tacW9688C7e7SB'],
+    ['1.17', DL+'1_CtRIvuZrvEVtPNI7D4n9AkVs0du6lMT'],
+    ['1.16.5', DL+'17lN-H6149v6h25jVcjZ-gH4n5XKnwQUm'],
+    ['1.14.4', DL+'1dv9ancc9yD7JsYwUkE7qNb97Ucb80ckQ'],
+    ['1.13.2', DL+'1Dn6VFbJJVrN6glgNFmz-6xlPdetYH38t'],
+    ['1.12.2', DL+'1ntGASCgr9C5Vt7r3Eo1B5_gbPjefO4Tx'],
+    ['1.8.8', DL+'1Wt5jUu9GuGCdb2JJSasf0oAomS7PUEaX'],
+    ['1.7.10', DL+'1cB-GWECAfRuijUPa8P41m0xsOYRWpNEU'],
+    ['1.6.4', DL+'1uZmGW3SslepQ72I1hljMwNwJ8dunu3lO'],
+    ['1.5.2', DL+'10cxqG0ezMxm_t7F9uTcA14KnJCcbnLnk'],
+    ['1.4.7', DL+'1Hk_RV6Wm_xffzLoOtNQA6a-5kIevSVgg'],
+    ['1.3.2', DL+'1t0jnnJNdbvHf_koMqWzO0GEYL1AoLFYX'],
+    ['1.2.5', DL+'15i-_jBisg5SCr1TSds28WpPglqfaDEqY'],
+    ['1.2.3', DL+'12giyIoDCc4IFV-0MdXMouapU4P6gYxq6'],
+    ['1.1', DL+'1YhCw-S2Jfp-UvxAwrmRVneHrOhKSUz_B'],
+    ['1.0', DL+'1iykkq-EvFcvJ3Rk0V4Uq39MnFYjR1LNT'],
+    ['Beta 1.9', DL+'17ISEv1yHFvElliyT6-NNu1BO59Hl2Hmx'],
+    ['Beta 1.8.1', DL+'1bPfNczcmYasXnDIaIPFPKjrnQ90J-tZ_'],
+    ['Beta 1.7.3', DL+'1t2XF5wb0sVKpvmUIAViRpx2SpQmtkDh_'],
+    ['Beta 1.6.4', DL+'1daLDe_YHRGXoZOBBIa2HDYnH98-y_WNo'],
+    ['Beta 1.6-tb3', DL+'19XcKIo2sFq-hBKPzsq8QtLIbNHMDNaf4'],
+    ['Beta 1.5_01', DL+'1c8NMM-6nRTzKp9UheRIGabjfX6sbHeJo'],
+    ['Beta 1.4_01', DL+'1ab9cRwC9eA8hcAY16TukapR26fo4suIG'],
+    ['Beta 1.3', DL+'1jBOYPC5AbUnu_gMzARB2ka6FG6iBuQlf'],
+    ['Beta 1.3_01', DL+'1RFeT6ze-f8uOL6ZxJA-dDcprp4Zosna3'],
+    ['Beta 1.2_02', DL+'1VX9G3qQtQUFtNeJURvhiFdZ6bbiQ4gDW'],
+    ['Beta 1.1', DL+'1P6SjUlahfHOvkhaIq9c08RfUa2SgIBBq'],
+    ['Beta 1.0.2', DL+'1tdHIIrR0fwAdrCUPxRAHv3Flz2qtrUsA'],
+    ['Alpha 1.2.6', DL+'1gO0DLNIniICNBDg32DMRjwqnz6t38uOF'],
+    ['Alpha 1.0.16_02', DL+'1WEG88aUzlNm21KtyBzAWBiHT0hOKIjbq'],
+    ['Alpha 1.0.4', DL+'1aSduX8LayYLz0UmXLirgE8nuvSxhvyQU'],
+    ['Alpha 1.0.1_01', DL+'1hVLqKvzTCqXuY0TPp7GNufpmWaWAAUzG'],
+    ['Infdev', DL+'1aVE-DEnBb5ZwTN_aUm96_RzLz-jqVwvN'],
+    ['Indev', DL+'1yxvoFCTMMkHH7g1F8L4EtOqtfbGPqTEa'],
+    ['Indev 20100223', DL+'1qq6T_VcpZJeZYBM1YvO6ZBW3HMr3IPLk'],
+    ['Indev 20100219', DL+'1uucntI3gW9M3JivN7KhUTS2tTJvHUG9a'],
+    ['Indev 20100214', DL+'176_QlfWALLbRbyBspRdihIpNbEDHJwjR'],
+    ['Classic 0.30', DL+'1lVMIHg901nLmF_pIpqWKLmH7GuZfLLPA'],
+    ['Classic 0.25_5', DL+'1E62k9COKPRuLR237QydfMvtRcGLsidPQ'],
+    ['Classic 0.0.23a_01', DL+'1arZ1QBUYmwzPuLB6ConPyp571DpWbxWE'],
+    ['Classic 0.24_3', DL+'1A1hVkWyiWAcELfCpWCxNeNZ4KXslwYPd'],
+    ['Classic 0.0.22a_5', DL+'1UX7j5l9hv7lOYmlXyoK3Cct5CQGWj-es'],
+    ['Classic 0.0.21a', DL+'1M77Ca6yCtxCUdJV47NcKG8rAgnj2Omr7'],
+    ['Classic 0.0.20_2', DL+'1naPkrJ0uiVgDvY_7Ugz3Tjh-MvJLffad'],
+    ['Classic 0.0.19a_6', DL+'15TTKmgTr2woT3R1a4qp23grq3DfvqiqH'],
+    ['Classic 0.0.18a_2', DL+'1p9k2t7apedlIZs9cZcF_UiwPKAwSqsPj'],
+    ['Classic 0.0.17a', DL+'1lp0Z1DCi99iPVrHJufmO_OYV7RoQ5ir0'],
+    ['Classic 0.0.16a_2', DL+'1D-l0RIFc1O3DFDehWCE8MT5S6Cd-vGTI'],
+    ['Classic 0.0.15a', DL+'1HI4YMXBvDFgvkpHaYdE5HPbp-YrW5JSu'],
+    ['Classic 0.0.14a_8', DL+'1nINe2OfuBYWw3H-3qyC6qgo1enjQ4uIe'],
+    ['Classic 0.0.13a_3', DL+'1nL6jvVY57SMdy4T5kSDC5WpNUynIZyZT'],
+    ['Classic 0.0.12a_3', DL+'1CjZha5QkCnhVeBVMbBvNEYI8f7MxFKE8'],
+    ['Classic 0.0.11a', DL+'1zRrdYEtQKO7tuaaOGmQRPC9aHGgyCdIo'],
+    ['4K', DL+'1zlF786yEHoOsHgGlDrgCq_-hiQ1v6s_G'],
+    ['rd-161348', DL+'1wGuG9AzJNe-o3cMWmeYvED0AqaSkWLM-'],
+    ['rd-160052', DL+'1EsWhFnJ-whvIiZ1wf-x0p7UpMghzEGFB'],
+    ['rd-132328', DL+'1EsWhFnJ-whvIiZ1wf-x0p7UpMghzEGFB'],
+    ['rd-132211', DL+'10AaUBcGYtKF0dD5JTY1b2aora0LjvSMv'],
+    ['rd-131655', DL+'1Z1ley0HtALJuYejOsm13SPnfnm4knxW1'],
+    ['Minicraft', DL+'1a73cHzwhrOXw34zRpgJhMmpgW3KC3-P4'],
+    ['Scratch', DL+'1OaQ5Yp8Vy_5L6IKOYYLHp3rJDw2sesDy']
+  ];
+
+  // ---- Copy IP Helper Function ----
+  function copyServerIP(ip, btn) {
+    navigator.clipboard.writeText(ip).then(() => {
+      const originalText = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.style.filter = 'brightness(1.3)';
+      setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.filter = '';
+      }, 1500);
+    }).catch(() => {
+      const tempInput = document.createElement('input');
+      tempInput.value = ip;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      const originalText = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = originalText; }, 1500);
+    });
+  }
+
+  // ---- Populate 50 Servers UI List ----
+  const serversList = document.getElementById('serversList');
+  serversData.forEach((item) => {
+    const [name, category, desc, ip] = item;
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name} <span class="tag-badge">${category}</span></h3>
+        <div class="item-desc">${desc}</div>
+        <p>${ip}</p>
+      </div>
+      <div class="button-group">
+        <button class="action-btn copy-ip-btn">Copy IP</button>
+      </div>
+    `;
+    const copyBtn = itemEl.querySelector('.copy-ip-btn');
+    copyBtn.addEventListener('click', () => copyServerIP(ip, copyBtn));
+    serversList.appendChild(itemEl);
+  });
+
+  // ---- Populate Discord Servers UI List & Home Dropdown ----
+  const discordList = document.getElementById('discordList');
+  const versionOptionsContainer = document.querySelector('#versionDropdown .select-options');
+  versionOptionsContainer.innerHTML = '';
+
+  discordData.forEach((item, index) => {
+    const name = item[0];
+    const url = item[1];
+
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name}</h3>
+        <p>${url}</p>
+      </div>
+      <div class="button-group">
+        <a href="${url}" target="_blank" class="action-btn">Open Link</a>
+      </div>
+    `;
+    discordList.appendChild(itemEl);
+
+    const optEl = document.createElement('div');
+    optEl.className = `select-option ${index === 0 ? 'selected' : ''}`;
+    optEl.setAttribute('data-value', name);
+    optEl.textContent = name;
+    versionOptionsContainer.appendChild(optEl);
+  });
+
+  document.querySelector('#versionDropdown .select-trigger').textContent = discordData[0][0];
+
+  // ---- Populate Wispcraft UI List with Launch & Download Buttons ----
+  const wispList = document.getElementById('wispList');
+  wispcraftData.forEach((item) => {
+    const name = item[0];
+    const launchUrl = item[1];
+    const downloadUrl = item[2];
+
+    let buttonsHTML = `<a href="${launchUrl}" target="_blank" class="action-btn">Launch</a>`;
+    if (downloadUrl) {
+      buttonsHTML += `<a href="${downloadUrl}" target="_blank" class="action-btn secondary">Download</a>`;
+    }
+
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name}</h3>
+        <p>${launchUrl}</p>
+      </div>
+      <div class="button-group">
+        ${buttonsHTML}
+      </div>
+    `;
+    wispList.appendChild(itemEl);
+  });
+
+  // ---- Populate Client Launchers UI List with Launch & Download Buttons ----
+  const clientList = document.getElementById('clientList');
+  clientLaunchersData.forEach((item) => {
+    const name = item[0];
+    const launchUrl = item[1];
+    const downloadUrl = item[2];
+
+    let buttonsHTML = `<a href="${launchUrl}" target="_blank" class="action-btn">Launch</a>`;
+    if (downloadUrl) {
+      buttonsHTML += `<a href="${downloadUrl}" target="_blank" class="action-btn secondary">Download</a>`;
+    }
+
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name}</h3>
+        <p>${launchUrl}</p>
+      </div>
+      <div class="button-group">
+        ${buttonsHTML}
+      </div>
+    `;
+    clientList.appendChild(itemEl);
+  });
+
+  // ---- Populate WASM Launchers UI List ----
+  const wasmList = document.getElementById('wasmList');
+  wasmLaunchersData.forEach((item) => {
+    const name = item[0];
+    const url = item[1];
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name}</h3>
+        <p>${url}</p>
+      </div>
+      <div class="button-group">
+        <a href="${url}" target="_blank" class="action-btn">Launch</a>
+      </div>
+    `;
+    wasmList.appendChild(itemEl);
+  });
+
+  // ---- Populate Downloads UI List with Download Button ----
+  const downloadsList = document.getElementById('downloadsList');
+  downloadsData.forEach((item) => {
+    const name = item[0];
+    const url = item[1];
+    const itemEl = document.createElement('div');
+    itemEl.className = 'list-item';
+    itemEl.innerHTML = `
+      <div class="item-info">
+        <h3>${name}</h3>
+        <p>${url}</p>
+      </div>
+      <div class="button-group">
+        <a href="${url}" target="_blank" class="action-btn">Download</a>
+      </div>
+    `;
+    downloadsList.appendChild(itemEl);
+  });
+
+  // ---- Live Clock & Battery Widget Logic ----
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString();
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(battery => {
+      function updateBattery() {
+        const pct = Math.round(battery.level * 100);
+        document.getElementById('batteryFill').style.width = pct + '%';
+        document.getElementById('batteryText').textContent = pct + '%';
+      }
+      updateBattery();
+      battery.addEventListener('levelchange', updateBattery);
+    });
+  } else {
+    document.getElementById('batteryFill').style.width = '90%';
+    document.getElementById('batteryText').textContent = '90%';
+  }
+
+  // ---- Theme Palettes ----
+  const themes = {
+    purple: { accent: '#a855f7', soft: '#c084fc', dark: '#6d28d9', glow: 'rgba(168, 85, 247, 0.35)', line: 'rgba(168, 85, 247, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #1a0b2e 0%, #08060d 55%)' },
+    blue:   { accent: '#3b82f6', soft: '#60a5fa', dark: '#1d4ed8', glow: 'rgba(59, 130, 246, 0.35)', line: 'rgba(59, 130, 246, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #0c192c 0%, #06080d 55%)' },
+    cyan:   { accent: '#06b6d4', soft: '#22d3ee', dark: '#0e7490', glow: 'rgba(6, 182, 212, 0.35)', line: 'rgba(6, 182, 212, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #062026 0%, #040809 55%)' },
+    emerald:{ accent: '#10b981', soft: '#34d399', dark: '#047857', glow: 'rgba(16, 185, 129, 0.35)', line: 'rgba(16, 185, 129, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #062318 0%, #040907 55%)' },
+    crimson:{ accent: '#ef4444', soft: '#f87171', dark: '#b91c1c', glow: 'rgba(239, 68, 68, 0.35)', line: 'rgba(239, 68, 68, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #2b0b0b 0%, #0d0606 55%)' },
+    amber:  { accent: '#f59e0b', soft: '#fbbf24', dark: '#b45309', glow: 'rgba(245, 158, 11, 0.35)', line: 'rgba(245, 158, 11, 0.25)', bg: 'radial-gradient(circle at 20% 0%, #2a1b07 0%, #0a0804 55%)' }
+  };
+
+  // ---- Navigation tab switching ----
+  const navLinks = document.querySelectorAll('.nav a');
+  const sections = document.querySelectorAll('.view-section');
+
+  navLinks.forEach(link => {
+    link.addEventListener('click', () => {
+      navLinks.forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+      const target = link.getAttribute('data-target');
+      sections.forEach(sec => {
+        sec.classList.remove('active-view');
+        if (sec.id === target) sec.classList.add('active-view');
+      });
+    });
+  });
+
+  // ---- Custom Dropdowns Logic ----
+  const customSelects = document.querySelectorAll('.custom-select');
+
+  customSelects.forEach(select => {
+    const trigger = select.querySelector('.select-trigger');
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      customSelects.forEach(s => { if (s !== select) s.classList.remove('open'); });
+      select.classList.toggle('open');
+    });
+
+    select.addEventListener('click', (e) => {
+      if (e.target.classList.contains('select-option')) {
+        const options = select.querySelectorAll('.select-option');
+        options.forEach(o => o.classList.remove('selected'));
+        e.target.classList.add('selected');
+        trigger.textContent = e.target.textContent;
+        select.classList.remove('open');
+        applyDropdownSetting(select.id, e.target.getAttribute('data-value') || e.target.textContent);
+      }
+    });
+  });
+
+  window.addEventListener('click', () => {
+    customSelects.forEach(s => s.classList.remove('open'));
+  });
+
+  // ---- Settings Logic Implementation ----
+  function applyDropdownSetting(id, val) {
+    if (id === 'bgDropdown') {
+      const bgs = {
+        void: 'radial-gradient(circle at 20% 0%, #1a0b2e 0%, #08060d 55%)',
+        oled: '#000000',
+        nebula: 'radial-gradient(circle at 50% 50%, #1e1b4b 0%, #030712 70%)',
+        matrix: 'radial-gradient(circle at 50% 0%, #064e3b 0%, #022c22 60%)',
+        slate: '#0f172a'
+      };
+      root.style.setProperty('--bg-style', bgs[val] || bgs.void);
+    } else if (id === 'radiusDropdown') {
+      const radiuses = { rounded: '18px', sharp: '4px', pill: '28px' };
+      const mdRadiuses = { rounded: '12px', sharp: '2px', pill: '18px' };
+      root.style.setProperty('--radius-lg', radiuses[val] || '18px');
+      root.style.setProperty('--radius-md', mdRadiuses[val] || '12px');
+    } else if (id === 'blurDropdown') {
+      root.style.setProperty('--blur', val);
+    } else if (id === 'sidebarWidthDropdown') {
+      root.style.setProperty('--sidebar-width', val);
+    } else if (id === 'glowDropdown') {
+      root.style.setProperty('--glow-intensity', val);
+    } else if (id === 'animDropdown') {
+      root.style.setProperty('--anim-speed', val);
+    } else if (id === 'cardOpacityDropdown') {
+      root.style.setProperty('--card-opacity', val);
+    } else if (id === 'fontDropdown') {
+      root.style.setProperty('--font-scale', val);
+    } else if (id === 'borderDropdown') {
+      root.style.setProperty('--border-width', val);
+    }
+  }
+
+  // ---- Accent Swatches ----
+  const swatches = document.querySelectorAll('.swatch');
+  swatches.forEach(swatch => {
+    swatch.addEventListener('click', () => {
+      swatches.forEach(s => s.classList.remove('active'));
+      swatch.classList.add('active');
+      const themeKey = swatch.getAttribute('data-theme');
+      const t = themes[themeKey];
+      if (t) {
+        root.style.setProperty('--accent', t.accent);
+        root.style.setProperty('--accent-soft', t.soft);
+        root.style.setProperty('--accent-dark', t.dark);
+        root.style.setProperty('--accent-glow', t.glow);
+        root.style.setProperty('--line', t.line);
+        root.style.setProperty('--bg-style', t.bg);
+      }
+    });
+  });
+
+  // ---- Play Button Logic ----
+  document.querySelector('.play').addEventListener('click', () => {
+    const selectedVersionText = document.querySelector('#versionDropdown .select-trigger').textContent;
+    const found = discordData.find(item => item[0] === selectedVersionText);
+    if (found) {
+      window.open(found[1], '_blank');
+    }
+  });
+
+  // ---- Reset Button ----
+  document.getElementById('resetThemeBtn').addEventListener('click', () => {
+    location.reload();
+  });
+</script>
+</body>
+</html>
